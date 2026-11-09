@@ -1,0 +1,129 @@
+{
+  "strain": {
+    "held_out_material": "S460N",
+    "held_out_loading_type": "out-of-phase (other angle)",
+    "n_total": 913,
+    "n_train": 827,
+    "n_test": 86,
+    "test_fraction": 0.094,
+    "test_breakdown": {
+      "held-out loading": 47,
+      "held-out material": 36,
+      "both": 3
+    },
+    "n_materials_train": 33,
+    "feature_columns": [
+      "E",
+      "TS",
+      "YS",
+      "nu",
+      "YS_TS",
+      "axial_amp",
+      "shear_amp",
+      "axial_mean",
+      "shear_mean",
+      "shear_axial_ratio",
+      "eq_amp_vm",
+      "eq_amp_chord",
+      "nonprop",
+      "phase_deg",
+      "path_len",
+      "n_rev_axial",
+      "n_rev_shear",
+      "path_len_ratio",
+      "cp_normal_amp",
+      "cp_shear_amp",
+      "cp_normal_max",
+      "eq_amp_norm",
+      "eq_amp_norm_ts",
+      "cp_shear_norm",
+      "fs_like"
+    ],
+    "train_loading_types": {
+      "out-of-phase 90": 201,
+      "proportional": 197,
+      "complex non-proportional": 181,
+      "uniaxial": 128,
+      "torsion": 120
+    },
+    "test_loading_types": {
+      "out-of-phase (other angle)": 50,
+      "out-of-phase 90": 14,
+      "proportional": 8,
+      "torsion": 6,
+      "complex non-proportional": 5,
+      "uniaxial": 3
+    },
+    "log_nf_range_train": [
+      1.544,
+      6.144
+    ],
+    "log_nf_range_test": [
+      2.267,
+      5.759
+    ]
+  },
+  "stress": {
+    "held_out_material": "LY12CZ",
+    "held_out_loading_type": "out-of-phase (other angle)",
+    "n_total": 252,
+    "n_train": 210,
+    "n_test": 42,
+    "test_fraction": 0.167,
+    "test_breakdown": {
+      "held-out loading": 28,
+      "held-out material": 11,
+      "both": 3
+    },
+    "n_materials_train": 7,
+    "feature_columns": [
+      "E",
+      "TS",
+      "YS",
+      "nu",
+      "YS_TS",
+      "axial_amp",
+      "shear_amp",
+      "axial_mean",
+      "shear_mean",
+      "shear_axial_ratio",
+      "eq_amp_vm",
+      "eq_amp_chord",
+      "nonprop",
+      "phase_deg",
+      "path_len",
+      "n_rev_axial",
+      "n_rev_shear",
+      "path_len_ratio",
+      "cp_normal_amp",
+      "cp_shear_amp",
+      "cp_normal_max",
+      "eq_amp_norm",
+      "eq_amp_norm_ts",
+      "cp_shear_norm",
+      "fs_like",
+      "mean_stress_norm"
+    ],
+    "train_loading_types": {
+      "out-of-phase 90": 71,
+      "uniaxial": 50,
+      "torsion": 46,
+      "proportional": 43
+    },
+    "test_loading_types": {
+      "out-of-phase (other angle)": 31,
+      "uniaxial": 3,
+      "out-of-phase 90": 3,
+      "proportional": 3,
+      "torsion": 2
+    },
+    "log_nf_range_train": [
+      2.462,
+      6.98
+    ],
+    "log_nf_range_test": [
+      3.483,
+      6.007
+    ]
+  }
+}

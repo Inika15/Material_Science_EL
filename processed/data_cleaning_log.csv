@@ -1,0 +1,46 @@
+mode,load,fix
+strain,CuZn37-NPR-0.0067-0.0111.csv,copied-path rescaled to file-name amplitude
+strain,CuZn37-NPR3-0.0030-0.0050.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR3-0.0039-0.0069.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR3-0.0049-0.0083.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR3-0.0050-0.0087.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR3-0.0057-0.0099.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR3-0.0059-0.0104.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR3-0.0064-0.0121.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR3-0.0071-0.0121.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR3-0.0081-0.0138.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0021-0.0036.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0027-0.0049.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0028-0.0048.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0031-0.0055.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0034-0.0061.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0035-0.0061.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0037-0.0067.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0041-0.0073.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0042-0.0073.csv,pi/2 triangle-amplitude fix
+strain,CuZn37-NPR4-0.0049-0.0086.csv,pi/2 triangle-amplitude fix
+strain,GH4169-0-0.00424-0.00735.csv,pi/2 triangle-amplitude fix
+strain,GH4169-0-0.00566-0.00980.csv,pi/2 triangle-amplitude fix
+strain,GH4169-45-0.00537-0.00929.csv,pi/2 triangle-amplitude fix
+strain,GH4169-45-0.00716-0.01239.csv,pi/2 triangle-amplitude fix
+strain,GH4169-90-0.006-0.01039.csv,pi/2 triangle-amplitude fix
+strain,GH4169-90-0.008-0.01386.csv,pi/2 triangle-amplitude fix
+strain,PA38-T6-ASN2a-0.0019-0.0933.csv,dropped
+strain,SNCM630-R01.csv,percent->absolute
+strain,SNCM630-R02.csv,percent->absolute
+strain,SNCM630-R03.csv,percent->absolute
+stress,5% chrome work roll steel-1-950.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-1-850.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-1-800.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-1-700.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-1-650.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-1-600.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-2-1000.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-2-900.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-2-850.csv,dropped
+stress,5% chrome work roll steel-2-800.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-2-700.csv,pi/2 triangle-amplitude fix
+stress,5% chrome work roll steel-2-650.csv,pi/2 triangle-amplitude fix
+stress,2198-T8-1-275csv.csv,copied-path rescaled to file-name amplitude
+stress,7075-T651-1-254.csv,copied-path rescaled to file-name amplitude
+stress,SM45C-bt-309-134-0.csv,copied-path rescaled to file-name amplitude
