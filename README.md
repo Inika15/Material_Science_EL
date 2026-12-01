@@ -121,3 +121,84 @@ identifiers. **Do not use them as model inputs.** All remaining columns except `
    matched automatically.
 
 Final: 913 strain-controlled + 252 stress-controlled = 1,165 tests.
+
+---
+
+# Phase 2: physics-guided, uncertainty-aware fatigue prediction
+
+Reproduce everything: `python experiments/run_all.py` (about 45 to 60 min on one CPU core; `FAST=1` for a smoke test).
+Tests: `pytest -q tests/` (7 gates). App: `streamlit run app/streamlit_app.py`.
+All numbers below come from `results/*.csv`; nothing is hand-typed into the app.
+
+## Headline results (read these first)
+
+**1. The official split flatters every model.** The held-out alloy (S460N) is an easy steel. Leave-one-material-out (LOMO)
+over all 34 strain alloys is the honest estimate (factor-of-2 hit rate, pooled):
+
+| Model | Official split | LOMO (34 alloys) |
+|---|---|---|
+| RandomForest | 86.0% | 59.6% |
+| XGB_Monotonic | 89.5% | 57.4% |
+| PG_Residual_XGB | 80.2% | 51.9% |
+| 1D_CNN_Raw | 64.0% | 44.8% |
+| BiLSTM_Raw | 64.0% | 43.5% |
+| Basquin baseline | 50.0% | 43.3% |
+| Fatemi-Socie + Itoh fit | 32.6% | 38.9% |
+
+**2. Engineered physics features beat end-to-end deep learning on raw loops** in both settings. This is the supported claim.
+**3. The physics-guided residual model is not the most accurate.** It is only the safest on the official strain test
+(4.7% non-conservative over-prediction by more than 2x). It is worse than plain XGBoost in LOMO.
+**4. Stress-controlled data (7 training alloys) is too small for any model**: every model is 25 to 50% within factor-of-2.
+Treat it as a secondary, cautionary result. Lowest LOMO RMSE there is the Fatemi-Socie fit (0.60).
+**5. The classical Fatemi-Socie + Itoh fit finds no non-proportional hardening** in strain (fitted alpha_NP is about 0).
+
+## Monotonicity (gate 2)
+The plan's test (sweep `eq_amp_chord` only) passes, but a stricter test (scale all amplitude features together, mean held fixed)
+initially failed (48% / 23% violations). Constraints were extended to `path_len` and `cp_normal_max`, and the Basquin amplitude
+exponent is bounded <= 0. Now XGB_Monotonic and PG_Residual_XGB show 0% violations under both sweeps in strain and stress;
+unconstrained RF/XGBoost violate in 28 to 99% of cases (`results/monotonicity_test.csv`).
+Scope: monotone in load amplitude at fixed mean load; mean strain/stress is deliberately unconstrained.
+
+## Conformal uncertainty (target 90% coverage; `results/conformal_coverage_audit.csv`)
+Pooled coverage over all alloys, each held out in turn:
+
+| Method | Strain coverage | Strain median life ratio (hi/lo) | Stress coverage |
+|---|---|---|---|
+| Naive split (random rows) | 68.3% | 5x | 73.4% |
+| LOMO split conformal | 88.5% | 19x | 90.5% |
+| LOMO-CQR | 89.6% | 26x | 86.9% |
+
+* Random-row calibration clearly **under-covers on unseen alloys** (68%), which supports calibrating by material.
+  On the single S460N test it looked fine (89.5%), which is why that split alone is misleading.
+* The LOMO methods get near 90% **on average**, but per alloy it varies widely: LOMO-CQR reaches >=90% on 20 of 34 alloys
+  (worst: CuZn37 at 52%); LOMO split on 23 of 34 (worst: inconel718 at 25%). The guarantee is marginal over alloys, not per alloy.
+* Intervals are wide (median hi/lo life ratio about 19 to 26x). They are honest rather than sharp; the app says so.
+* The "95% safe life" is a one-sided CQR lower bound: 95.3% safe in strain LOMO, 91.7% in stress LOMO (below nominal).
+
+## Data cleaning impact (`results/cleaning_ablation_*.csv`)
+Uncleaned data was rebuilt by inverting the logged fixes and recomputing features with this repo's code (pi/2 inflation:
+amplitude x1.571; percent units: x100). Not reconstructable and excluded: the 4 copied-path rows and 2 dropped rows.
+On alloys with corrupted files (strain LOMO), RMSE rises by 0.14 decades (95% bootstrap CI 0.07 to 0.21); on the corrupted rows
+alone by 0.38. Stress: not distinguishable from zero. Official-split change is within noise (n=86). Factor-of-2 did not fall,
+because those alloys are predicted poorly either way.
+
+## Mechanistic checks (`results/shap_mechanistic_checks_*.csv`, `feature_group_ablation_*.csv`)
+Measured, not assumed:
+* Non-proportionality features carry more attribution for out-of-phase paths than proportional ones (yes, both modes).
+* Shear/critical-plane share is **not** higher for torsion than uniaxial (also with a narrower post-hoc definition).
+  Critical-plane shear is intrinsic to uniaxial loading too, so this check is weak.
+* Tensile-vs-compressive mean effect: inconclusive in strain (17 vs 6 rows); consistent with textbook in stress (-0.079 vs +0.079 decades).
+* No meaningful difference in non-proportional sensitivity between alloy families.
+* Removing strength-normalised features hurts most (grouped-CV factor-of-2 62.5% to 56.6%).
+
+## Limitations
+* LOMO hyper-parameters are fixed, not tuned on the held-out alloy. Official-split tuning used material-grouped CV on train only.
+* Alloy families in `experiments/common.py` are assigned from names; "CA-series steel" and "CP" are best guesses.
+* The app's models are trained on the official train split only (S460N is genuinely unseen there). Path templates are idealised.
+* Research demonstrator, not for design certification.
+
+## Provenance notes
+* Dataset: Chen, Bai, Zhou, Yang, *Scientific Data* 11, 1027 (2024); Materials Cloud DOI 10.24435/materialscloud:wt-98
+  (versions v1 to v3). Check that your copy is the latest, since some issues found here may be fixed upstream.
+* The 45 entries in the cleaning log (36 + 4 + 3 + 2) are separate from the 45 renamed stress files.
+* Related work to cite: the dataset authors' own multi-view network (arXiv 2405.07507).
