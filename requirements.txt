@@ -4,6 +4,11 @@ scipy
 scikit-learn>=1.1
 matplotlib
 tabulate
-xgboost
+xgboost>=2.0
 shap
 joblib
+torch          # CPU is enough: lightweight 1D-CNN / BiLSTM baselines
+lightgbm       # optional secondary GBDT check
+streamlit
+plotly
+pytest         # acceptance tests in tests/
