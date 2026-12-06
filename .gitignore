@@ -14,3 +14,6 @@ All data_Stress/
 # training outputs
 results/
 *.joblib
+# local-only files
+docs/*.pdf
+.claude/
