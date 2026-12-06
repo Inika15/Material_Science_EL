@@ -14,6 +14,15 @@ from metrics import LOG2, point_metrics
 from models_tabular import make_xgb
 
 INVERT = {"pi/2 triangle-amplitude fix": np.pi / 2, "percent->absolute": 100.0}
+# cp_normal_max (and fs_like, built from it) takes the normal strain on the max-shear plane; when two planes tie for
+# max shear (e.g. symmetric paths), np.argmax's pick depends on the last-bit rounding of the numpy/BLAS build.
+TIE_SENSITIVE = {"cp_normal_max", "fs_like"}
+ATOL = 1e-6  # near-zero features (e.g. nonprop of a straight path) come out as ~1e-8 noise that differs by build
+
+
+def _matches(f, row, cols):
+    cols = [c for c in cols if c in f]
+    return np.allclose([f[c] for c in cols], row[cols].to_numpy(float), rtol=1e-5, atol=ATOL)
 
 
 def build_dirty(mode):
@@ -27,12 +36,16 @@ def build_dirty(mode):
     for i in np.random.default_rng(0).choice(len(df), 12, replace=False):
         r = df.iloc[i]
         f = path_features(Sample(r["load"], "", mode, r.E, r.TS, r.YS, r.nu, r.log_nf, s["seq"][i].astype(float)))
-        assert np.allclose([f[c] for c in feats if c in f], df.iloc[i][[c for c in feats if c in f]].to_numpy(float), rtol=1e-5, atol=1e-9), \
+        assert _matches(f, r, [c for c in feats if c not in TIE_SENSITIVE]), \
             "feature recomputation does not reproduce processed/*.csv"
     infl = []
     for i, r in df.iterrows():
         fx = log.get(r["load"])
         if fx in INVERT:
+            # every row we corrupt must recompute exactly (tie-sensitive columns included), so dirty-vs-clean
+            # differences come only from the inverted fix, not from platform rounding
+            fc = path_features(Sample(r["load"], "", mode, r.E, r.TS, r.YS, r.nu, r.log_nf, s["seq"][i].astype(float)))
+            assert _matches(fc, r, feats), f"clean features of {r['load']} do not reproduce processed/*.csv"
             f = path_features(Sample(r["load"], "", mode, r.E, r.TS, r.YS, r.nu, r.log_nf, s["seq"][i].astype(float) * INVERT[fx]))
             Xd.loc[i, [c for c in feats if c in f]] = [f[c] for c in feats if c in f]
             affected[i], fixtype[i] = True, fx
