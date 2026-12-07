@@ -1,6 +1,5 @@
 """Digital Fatigue Lab - interactive demonstrator.   Run:  streamlit run app/streamlit_app.py"""
 import html
-import io
 import os
 import sys
 import time
@@ -224,7 +223,10 @@ def read_res(name):
 
 ui(CSS)
 E = engine()
-
+if not E.b:
+    st.error("No trained models found in `models/`. Run `FAST=1 python experiments/run_all.py --stages benchmark` "
+             "(a few minutes, demo quality) or without FAST=1 for the full models.")
+    st.stop()
 # ------------------------------------------------------------------ sidebar: material + control mode + loading path
 with st.sidebar:
     ui('<div class="wordmark"><span class="spark">✦</span><span class="chrome">Digital Fatigue Lab</span></div>')

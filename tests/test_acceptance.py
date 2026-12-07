@@ -70,6 +70,6 @@ def test_gate6_app_smoke_and_latency():
     E.predict("strain", props, path)                                   # warm-up
     t = sorted(E.timed("strain", props, path) for _ in range(20))
     t0 = time.perf_counter(); E.sn_envelope("strain", props, "Out-of-Phase Ellipse", (0.001, 0.02), 1.5, 90); sweep = time.perf_counter() - t0
-    json.dump({"predict_ms_median": float(np.median(t)), "predict_ms_p95": t[18], "sn_sweep_30pts_s": sweep},
-              open(os.path.join(R, "gate6_latency.json"), "w"), indent=2)
+    with open(os.path.join(R, "gate6_latency.json"), "w") as fh:
+        json.dump({"predict_ms_median": float(np.median(t)), "predict_ms_p95": t[18], "sn_sweep_30pts_s": sweep}, fh, indent=2)
     assert np.median(t) < 200 and sweep < 1.0, (np.median(t), sweep)
