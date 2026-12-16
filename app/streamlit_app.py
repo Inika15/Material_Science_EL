@@ -18,7 +18,7 @@ import plotly.io as pio
 import shap
 import streamlit as st
 
-from inference import FatigueEngine
+from inference import POINT_MODELS, FatigueEngine
 from mechanics import TEMPLATES, make_path, parse_custom_csv
 
 RES = os.path.join(ROOT, "results")
@@ -269,6 +269,17 @@ with st.sidebar:
     phase = st.slider("Phase angle (deg, out-of-phase ellipse)", 0, 180, 90,
                       help="Lag between shear and axial signals. Only the Out-of-Phase Ellipse template uses it; "
                            "90 deg is the most non-proportional (circular) path.")
+    st.divider()
+    ui('<div class="side-h"><span class="tag">03</span><h3>Prediction model</h3></div>')
+    avail = E.available_models(mode)
+    model = st.radio("Point model", avail, format_func=lambda k: POINT_MODELS[k],
+                     help="PG-Residual: physics anchor + monotone XGBoost correction (default). "
+                          "PI-MLP: a small network that can never predict a longer life for a heavier load, trained with a "
+                          "penalty that keeps its life-load slope physical; its curves are smooth. "
+                          "Mono-Blend: 75% monotone XGBoost + 25% PI-MLP, the most accurate on unseen alloys in testing. "
+                          "The intervals and safe life come from the same conformal models in all three cases.")
+    if len(avail) == 1:
+        st.caption("PI-MLP not trained yet: run `python experiments/run_all.py --stages pimlp`.")
     st.caption("Research demonstrator, not for design certification.")
 
 if up is not None:
@@ -281,7 +292,7 @@ else:
 
 path_name = "Custom CSV upload" if up is not None else template
 zero_amp = np.ptp(path[:, 0]) + np.ptp(path[:, 1]) == 0
-r = None if zero_amp else E.predict(mode, props, path, with_shap=True)
+r = None if zero_amp else E.predict(mode, props, path, with_shap=True, model=model)
 
 # ------------------------------------------------------------------ hero
 h_left, h_right = st.columns([1.45, 1], gap="large")
@@ -290,13 +301,14 @@ with h_left:
        '<h1 class="hero-h chrome">Predict fatigue life<br>under multiaxial loading.</h1>'
        '<p class="hero-sub">Choose an alloy and a loading path in the sidebar. The lab returns the <b>predicted cycles to failure</b>, '
        'a <b>90% conformal interval</b>, a <b>95% safe design life</b> and the reasons behind the number, '
-       'from a physics anchor plus a monotone XGBoost correction.</p>')
+       f'from <b>{html.escape(POINT_MODELS[model])}</b>.</p>')
     path_csv = pd.DataFrame(path).to_csv(header=False, index=False).encode()
     if r is not None:
         summary = pd.DataFrame([{"mode": mode, "alloy": choice, **props, "loading_path": path_name,
                                  "axial_amp": a_amp, "shear_amp": b_amp, "phase_deg": phase,
                                  "Nf_pred": r["Nf"], "log10_Nf": r["log_nf"], "Nf_lo90": r["Nf_lo90"], "Nf_hi90": r["Nf_hi90"],
-                                 "Nf_safe95": r["Nf_safe95"], "physics_log10_Nf": r["physics_log_nf"],
+                                 "Nf_safe95": r["Nf_safe95"], "physics_log10_Nf": r["physics_log_nf"], "point_model": POINT_MODELS[model],
+                                 "pimlp_log10_Nf": r.get("pimlp_log_nf"), "pimlp_slope": r.get("pimlp_slope"),
                                  "out_of_domain": ";".join(r["out_of_domain"])}])
         summary = pd.concat([summary, r["X"].add_prefix("feat_")], axis=1)
     ctas = st.container(horizontal=True, gap="small")
@@ -311,7 +323,7 @@ with h_right:
         ui(card("Predicted life · N_f", "—", hint="The loading path has zero amplitude. Increase the axial or shear amplitude."))
     else:
         chips = "".join(f'<span class="chip">{html.escape(t)}</span>' for t in
-                        ["Strain LCF" if mode == "strain" else "Stress HCF", choice, path_name])
+                        ["Strain LCF" if mode == "strain" else "Stress HCF", choice, path_name, POINT_MODELS[model].split(" (")[0]])
         ood = (f'<div class="chip" style="border-color:rgba(255,46,136,.45);color:#ffb3d3">Extrapolating: '
                f'{html.escape(", ".join(r["out_of_domain"]))}</div>') if r["out_of_domain"] else ""
         ui(f'<div class="card readout"><div class="label mono"><span class="spark">✦</span> Live readout · predicted life</div>'
@@ -320,6 +332,9 @@ with h_right:
            f'<div class="readout-row"><span>90% interval</span><span>{fmt_n(r["Nf_lo90"])} – {fmt_n(r["Nf_hi90"])}</span></div>'
            f'<div class="readout-row"><span>95% safe design life</span><span>{fmt_n(r["Nf_safe95"])}</span></div>'
            f'<div class="readout-row"><span>Physics anchor ({html.escape(str(b["baseline"]))})</span><span>log10 {r["physics_log_nf"]:.2f}</span></div>'
+           + (f'<div class="readout-row"><span>PI-MLP slope d log N_f / d log load</span><span>{r["pimlp_slope"]:.2f} '
+              f'{"✓" if r["slope_band"][0] <= r["pimlp_slope"] <= r["slope_band"][1] else "⚠"}</span></div>' if "pimlp_slope" in r else "")
+           +
            f'<div style="margin-top:.6rem">{chips}{ood}</div></div>')
 
 st.write("")
@@ -337,6 +352,19 @@ with t1:
                  "Range that holds the true life about 9 times in 10 for an unseen alloy."))
     m3.html(card("95% safe design life", fmt_n(r["Nf_safe95"]), "cycles", "one-sided lower bound",
                  "Conservative life: about 95% of real tests last at least this long."))
+    if "pimlp_log_nf" in r:
+        lo_s, hi_s = r["slope_band"]
+        in_band = lo_s <= r["pimlp_slope"] <= hi_s
+        section("✦", "Model cross-check", "The same path through the two physics-constrained models. Close agreement is reassuring; "
+                                         "a gap of more than ~0.3 decades means the alloy or path is hard to predict.")
+        k1, k2, k3 = st.columns(3)
+        k1.html(card("PG-Residual (trees)", fmt_n(10 ** r["pg_log_nf"]), "cycles", f"log10 = {r['pg_log_nf']:.2f}",
+                     "Physics anchor plus a monotone XGBoost correction."))
+        k2.html(card("PI-MLP (network)", fmt_n(10 ** r["pimlp_log_nf"]), "cycles", f"log10 = {r['pimlp_log_nf']:.2f}",
+                     "Monotone-by-construction network with a slope penalty in its loss."))
+        k3.html(card("Local life-load slope", f"{r['pimlp_slope']:.2f}", "", f"physical band {lo_s:g} to {hi_s:g}",
+                     "How many decades of life are lost per decade of extra load, at this point. "
+                     + ("Inside the physical band." if in_band else "Outside the band: treat with caution.")))
     if r["out_of_domain"]:
         st.warning("Outside the training range for: " + ", ".join(r["out_of_domain"]) + " - treat the prediction as an extrapolation.")
     note("Intervals have ~90% (lower bound ~95%) coverage <i>on average over unseen alloys</i> in leave-one-material-out testing. "
@@ -365,7 +393,9 @@ with t1:
 
     section("B", "Why this prediction?", f"SHAP of the learned correction. Physics anchor ({b['baseline']}) predicts log10 N_f = "
                                          f"{r['physics_log_nf']:.2f}; the monotone XGBoost residual adds the corrections below. "
-                                         "Red bars push the life up, blue bars push it down.")
+                                         "Red bars push the life up, blue bars push it down."
+                                         + ("" if model == "pg" else " (Shown for PG-Residual: SHAP explains the tree model, "
+                                                                     "not the network you selected.)"))
     ex = shap.Explanation(values=r["shap"], base_values=r["shap_base"], data=r["X"].iloc[0].to_numpy(), feature_names=list(r["X"].columns))
     with plt.rc_context(MPL_DARK):
         fig = plt.figure(); shap.plots.waterfall(ex, max_display=10, show=False)
@@ -392,13 +422,18 @@ with t2:
     if tpl == "Pure Torsion":
         st.info("Pure torsion has no axial component: sweeping the shear amplitude instead via ratio 1.")
     if a_lo > 0 and a_hi > a_lo:
-        t0 = time.perf_counter(); sn = E.sn_envelope(mode, props, tpl, (a_lo, a_hi), ratio, phase); dt = time.perf_counter() - t0
+        t0 = time.perf_counter(); sn = E.sn_envelope(mode, props, tpl, (a_lo, a_hi), ratio, phase, model=model,
+                                                      compare=tuple(k for k in avail if k != model)); dt = time.perf_counter() - t0
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=10 ** sn.lo90, y=sn.axial_amp, mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip"))
         fig.add_trace(go.Scatter(x=10 ** sn.hi90, y=sn.axial_amp, mode="lines", fill="tonextx", line=dict(width=0), name="90% conformal band",
                                  fillcolor="rgba(46,99,255,0.28)"))
         fig.add_trace(go.Scatter(x=10 ** sn.lb95, y=sn.axial_amp, mode="lines", line=dict(color=MAGENTA, dash="dash", width=2), name="95% safe life"))
-        fig.add_trace(go.Scatter(x=10 ** sn.log_nf, y=sn.axial_amp, mode="lines", line=dict(color=INK, width=3), name="prediction"))
+        for k, col in zip([k for k in avail if f"log_nf_{k}" in sn], [CYAN, LIME]):
+            fig.add_trace(go.Scatter(x=10 ** sn[f"log_nf_{k}"], y=sn.axial_amp, mode="lines", line=dict(color=col, width=1.6, dash="dot"),
+                                     name=POINT_MODELS[k].split(" (")[0] + " (compare)", visible="legendonly" if k == "blend" else True))
+        fig.add_trace(go.Scatter(x=10 ** sn.log_nf, y=sn.axial_amp, mode="lines", line=dict(color=INK, width=3),
+                                 name=f"prediction: {POINT_MODELS[model].split(' (')[0]}"))
         fig.update_layout(xaxis=dict(type="log", title="cycles to failure N_f"), yaxis=dict(type="log", title=f"axial amplitude ({unit})"),
                           title=("ε-N" if mode == "strain" else "S-N") + f" curve and safe-life envelope  ({dt * 1000:.0f} ms)", height=540,
                           legend=dict(x=0.99, xanchor="right", y=0.99))
@@ -406,7 +441,10 @@ with t2:
         st.download_button("Download envelope data", sn.assign(Nf=10 ** sn.log_nf, Nf_lo90=10 ** sn.lo90, Nf_hi90=10 ** sn.hi90,
                                                                Nf_safe95=10 ** sn.lb95).to_csv(index=False).encode(),
                            file_name=f"{'eN' if mode == 'strain' else 'SN'}_envelope.csv", mime="text/csv", type="secondary")
-        note("The prediction (physics anchor + monotone residual) and the band (monotone quantile models + conformal correction) "
+        if len(avail) > 1:
+            note("Dotted lines: the other point models on the same sweep. The tree models step; the PI-MLP network is smooth, "
+                 "because its slope is learned and kept inside a physical band. Click a legend entry to show or hide it.")
+        note("The point prediction and the band (monotone quantile models + conformal correction) "
              "are separate models; the point can sit near the band edge. The fixed-mean monotonicity guarantee holds when the path has no mean load.")
     else:
         st.warning("Choose 0 < from < to.")
@@ -424,7 +462,7 @@ with t3:
         st.dataframe(piv.sort_values(piv.columns[0], ascending=False), width="stretch",
                      column_config={c: st.column_config.ProgressColumn(c, format="%.1f%%", min_value=0, max_value=100) for c in piv.columns})
         models = [c for c in pr.columns if c not in ("load", "material_name", "loading_type", "test_reason", "y_true", "mode")]
-        pick = st.multiselect("Models", models, default=[m for m in ["FatemiSocie_Itoh_Fit", "1D_CNN_Raw", "PG_Residual_XGB"] if m in models],
+        pick = st.multiselect("Models", models, default=[m for m in ["FatemiSocie_Itoh_Fit", "1D_CNN_Raw", "PG_Residual_XGB", "PI_MLP"] if m in models],
                               help="Add or remove models to compare on the parity plot.")
         d = pr[pr["mode"] == mode]
         fig = go.Figure()
@@ -443,7 +481,7 @@ with t3:
                     "Each alloy is predicted by models that never saw it: the honest estimate for a new material.")
             lomo_models = [c for c in lm.columns if c not in ("load", "material_name", "loading_type", "family", "y_true")]
             pick2 = st.multiselect("LOMO models", lomo_models,
-                                   default=[m for m in ["FatemiSocie_Itoh_Fit", "1D_CNN_Raw", "PG_Residual_XGB"] if m in lomo_models], key="lomo")
+                                   default=[m for m in ["FatemiSocie_Itoh_Fit", "PG_Residual_XGB", "Mono_Blend"] if m in lomo_models], key="lomo")
             fig = go.Figure()
             lim = [lm.y_true.min() - .3, lm.y_true.max() + .3]
             for k in (0, np.log10(2), -np.log10(2)):
