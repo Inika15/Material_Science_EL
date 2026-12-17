@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — Digital Fatigue Lab</title>
+<style>
+  /* ========================================================================
+     DESIGN TOKENS — Flat retro-modern, muted earthy palette
+     ======================================================================== */
+  :root {
+    --bg:          #f6f1f0;   /* warm soft off-white / blush ivory */
+    --sidebar:     #3e4442;   /* dark muted slate-charcoal */
+    --sidebar-div: #525a58;   /* slightly lighter horizontal dividers */
+    --sidebar-txt: #e8e3e2;   /* crisp light-gray / off-white text */
+    --sage:        #a8c0c0;   /* muted sage blue-gray */
+    --ink:         #333333;   /* dark charcoal text */
+    --terracotta:  #a64632;   /* terracotta / rust red */
+    --dustyteal:   #5a9696;   /* dusty teal */
+    --olive:       #b9cc55;   /* olive / lime green */
+    --plum:        #725c82;   /* muted plum / dusty purple */
+    --charcoal:    #3a3d3c;   /* dark charcoal base elements / tracks / maps */
+    --inactive:    #d5dbdb;   /* soft cool light gray progress tracks */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: 'Open Sans', 'Lato', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+
+  a { color: inherit; text-decoration: none; }
+  button, input, select { font: inherit; color: inherit; background: none; border: none; outline: none; }
+
+  /* ========================================================================
+     SHELL — two-column layout
+     ======================================================================== */
+  .shell {
+    display: flex;
+    height: 100vh;
+  }
+
+  /* ========================================================================
+     SIDEBAR — fixed, narrow, flat
+     ======================================================================== */
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--sidebar);
+    color: var(--sidebar-txt);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--sidebar-div);
+  }
+
+  .sidebar-brand {
+    padding: 22px 20px 18px;
+    border-bottom: 1px solid var(--sidebar-div);
+  }
+
+  .sidebar-brand .label {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--sidebar-txt);
+    opacity: 0.85;
+  }
+
+  .sidebar-user {
+    padding: 20px;
+    border-bottom: 1px solid var(--sidebar-div);
+  }
+
+  .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--sidebar-div);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--sidebar-txt);
+    flex-shrink: 0;
+  }
+
+  .sidebar-user .name {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--sidebar-txt);
+    line-height: 1.2;
+  }
+
+  .sidebar-user .role {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--sidebar-txt);
+    opacity: 0.6;
+  }
+
+  .nav {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--sidebar-txt);
+    opacity: 0.5;
+    padding: 16px 20px 10px;
+    border-bottom: 1px solid var(--sidebar-div);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--sidebar-div);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--sidebar-txt);
+    cursor: pointer;
+    transition: background 0.1s ease;
+  }
+
+  .nav-item:hover { background: var(--sidebar-div); }
+
+  .nav-item .icon {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--sidebar-div);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: var(--sidebar-txt);
+    flex-shrink: 0;
+    margin-right: 14px;
+  }
+
+  .nav-item .chevron {
+    margin-left: auto;
+    font-size: 11px;
+    opacity: 0.5;
+  }
+
+  .nav-item.active {
+    background: #4a5250;
+    color: #fff;
+  }
+  .nav-item.active .icon { background: #fff; color: var(--sidebar); }
+
+  /* ========================================================================
+     MAIN CONTENT
+     ======================================================================== */
+  .main {
+    flex: 1;
+    background: var(--bg);
+    overflow-y: auto;
+    padding: 28px 32px;
+  }
+
+  .page-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+
+  .page-sub {
+    font-size: 12px;
+    color: #8a8f8e;
+    margin-bottom: 26px;
+    font-weight: 400;
+  }
+
+  /* ========================================================================
+     KPI ROW — 6 equal stat cards
+     ======================================================================== */
+  .kpi-row {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 34px;
+  }
+
+  .kpi-card {
+    flex: 1;
+    background: var(--sage);
+    border-radius: 0;
+    padding: 18px 20px;
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--ink);
+    text-align: center;
+    line-height: 1.1;
+    margin-bottom: 3px;
+  }
+
+  .kpi-sub {
+    font-size: 10px;
+    color: var(--ink);
+    text-align: center;
+    opacity: 0.7;
+    font-weight: 400;
+  }
+
+  /* ========================================================================
+     FULL-WIDTH FEATURE SECTION — borderless chart area
+     ======================================================================== */
+  .feature-section {
+    margin-bottom: 34px;
+  }
+
+  .feature-section .chart-wrap {
+    position: relative;
+    height: 250px;
+    border-top: 1px solid var(--charcoal);
+    border-left: 1px solid var(--charcoal);
+    background: var(--bg);
+  }
+
+  .feature-section .axis-x,
+  .feature-section .axis-y {
+    position: absolute;
+    background: var(--charcoal);
+  }
+
+  .feature-section .axis-x {
+    bottom: 0; left: 1px; right: 0;
+    height: 1px;
+  }
+
+  .feature-section .axis-y {
+    top: 0; bottom: 0; left: 0;
+    width: 1px;
+  }
+
+  .feature-section .curve {
+    position: absolute;
+    bottom: 0;
+    height: 2px;
+    border-radius: 0;
+  }
+
+  .feature-section .curve.c1 { left: 0; width: 18%; background: var(--terracotta); }
+  .feature-section .curve.c2 { left: 18%; width: 22%; background: var(--dustyteal); }
+  .feature-section .curve.c3 { left: 40%; width: 20%; background: var(--olive); }
+  .feature-section .curve.c4 { left: 60%; width: 18%; background: var(--plum); }
+  .feature-section .curve.c5 { left: 78%; width: 22%; background: #6a8ca0; }
+
+  .feature-section .curve-label {
+    position: absolute;
+    bottom: 8px;
+    font-size: 10px;
+    color: var(--ink);
+    font-weight: 600;
+    text-align: center;
+    width: 100%;
+    left: 0;
+  }
+
+  /* ========================================================================
+     BOTTOM 2x2 PANEL GRID
+     ======================================================================== */
+  .panel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .panel {
+    background: var(--bg);
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    height: 320px;
+  }
+
+  .panel-head {
+    background: var(--sage);
+    color: var(--ink);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 0;
+  }
+
+  .panel-head .title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+
+  .panel-util {
+    display: flex;
+    gap: 10px;
+  }
+
+  .panel-util .icon {
+    width: 16px;
+    height: 16px;
+    border-radius: 0;
+    background: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #fff;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .panel-body {
+    flex: 1;
+    background: var(--bg);
+    padding: 20px 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ========================================================================
+     WIDGET — FLAT PROGRESS BARS
+     ======================================================================== */
+  .progress-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .progress-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .progress-item .row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .progress-item .bar {
+    height: 6px;
+    background: var(--inactive);
+    border-radius: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-item .fill {
+    height: 100%;
+    border-radius: 0;
+    width: var(--pct, 0%);
+  }
+
+  .fill.t1 { background: var(--terracotta); }
+  .fill.t2 { background: var(--dustyteal); }
+  .fill.t3 { background: var(--olive); }
+  .fill.t4 { background: var(--plum); }
+
+  /* ========================================================================
+     WIDGET — DONUT CHART + LEGEND
+     ======================================================================== */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    height: 100%;
+  }
+
+  .donut {
+    position: relative;
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+  }
+
+  .donut-ring {
+    position: absolute;
+    inset: 0;
+    border: 8px solid var(--inactive);
+    border-top-color: transparent;
+    border-radius: 50%;
+    transform: rotate(-90deg);
+  }
+
+  .donut-ring.d1 { border-top-color: var(--terracotta); transform: rotate(-90deg); animation: sweep1 1.2s ease forwards; }
+  .donut-ring.d2 { border-top-color: var(--dustyteal); transform: rotate(-90deg); animation: sweep2 1.2s ease forwards; }
+  .donut-ring.d3 { border-top-color: var(--olive); transform: rotate(-90deg); animation: sweep3 1.2s ease forwards; }
+  .donut-ring.d4 { border-top-color: var(--plum); transform: rotate(-90deg); animation: sweep4 1.2s ease forwards; }
+
+  @keyframes sweep1 { to { stroke-dashoffset: 0; } } /* kept simple; CSS-only visual */
+  @keyframes sweep2 { to { stroke-dashoffset: 0; } }
+  @keyframes sweep3 { to { stroke-dashoffset: 0; } }
+  @keyframes sweep4 { to { stroke-dashoffset: 0; } }
+
+  .donut-center {
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .donut-center .unit {
+    font-size: 10px;
+    font-weight: 400;
+    color: #8a8f8e;
+    margin-top: 2px;
+  }
+
+  .donut-legend {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--ink);
+  }
+
+  .donut-legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .donut-legend .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot.t1 { background: var(--terracotta); }
+  .dot.t2 { background: var(--dustyteal); }
+  .dot.t3 { background: var(--olive); }
+  .dot.t4 { background: var(--plum); }
+
+  /* ========================================================================
+     WIDGET — CALENDAR GRID
+     ======================================================================== */
+  .calendar {
+    width: 100%;
+  }
+
+  .cal-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: #8a8f8e;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+
+  .cal-day {
+    aspect-ratio: 1;
+    background: var(--bg);
+    border: 1px solid var(--inactive);
+    border-radius: 0;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cal-day.active {
+    background: var(--terracotta);
+    color: #fff;
+    border-color: var(--terracotta);
+  }
+
+  .cal-day.muted { color: #b9beba; }
+
+  .cal-note {
+    margin-top: 10px;
+    font-size: 10px;
+    color: #8a8f8e;
+  }
+
+  /* ========================================================================
+     WIDGET — WORLD MAP (flat charcoal with bubbles)
+     ======================================================================== */
+  .map-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--charcoal);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .map-land {
+    position: absolute;
+    background: #525a58;
+    border-radius: 0;
+  }
+
+  .map-bubble {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--ink);
+    box-sizing: border-box;
+  }
+
+  .b-t1 { background: var(--terracotta); color: #fff; }
+  .b-t2 { background: var(--dustyteal); color: #fff; }
+  .b-t3 { background: var(--olive); color: #fff; }
+  .b-t4 { background: var(--plum); color: #fff; }
+
+  .map-bubble .pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    opacity: 0.45;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 0.45; }
+    70% { transform: scale(1.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 0.45; }
+  }
+
+  /* ========================================================================
+     UTILITIES
+     ======================================================================== */
+  .muted-txt { color: #8a8f8e; font-size: 11px; }
+  .section-kicker {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--ink);
+    opacity: 0.6;
+    margin-bottom: 8px;
+  }
+
+  /* Responsiveness — keep shell but stack on very small screens */
+  @media (max-width: 900px) {
+    .shell { flex-direction: column; height: auto; }
+    .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--sidebar-div); }
+    .main { padding: 16px; }
+    .kpi-row { flex-wrap: wrap; }
+    .panel-grid { grid-template-columns: 1fr; }
+    .panel { height: auto; min-height: 300px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="label">ADMIN PANEL</div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="avatar">A</div>
+      <div class="name">Admin Operator</div>
+      <div class="role">Fatigue Lab — System Admin</div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active">
+        <div class="icon">1</div>
+        <span>Dashboard</span>
+        <span class="chevron">›</span>
+      </div>
+      <div class="nav-item">
+        <div class="icon">2</div>
+        <span>Test Runs</span>
+        <span class="chevron">›</span>
+      </div>
+      <div class="nav-item">
+        <div class="icon">3</div>
+        <span>Materials</span>
+        <span class="chevron">›</span>
+      </div>
+      <div class="nav-item">
+        <div class="icon">4</div>
+        <span>Models</span>
+        <span class="chevron">›</span>
+      </div>
+      <div class="nav-section">System</div>
+      <div class="nav-item">
+        <div class="icon">5</div>
+        <span>Data Integrity</span>
+        <span class="chevron">›</span>
+      </div>
+      <div class="nav-item">
+        <div class="icon">6</div>
+        <span>Settings</span>
+        <span class="chevron">›</span>
+      </div>
+      <div class="nav-item">
+        <div class="icon">7</div>
+        <span>Logs</span>
+        <span class="chevron">›</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============================ MAIN CONTENT ============================ -->
+  <main class="main">
+    <div class="page-title">Dashboard</div>
+    <div class="page-sub">Digital Fatigue Lab · Material testing and prediction overview</div>
+
+    <!-- KPI Row — 6 stat cards -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Tests</div>
+        <div class="kpi-value">1,165</div>
+        <div class="kpi-sub">strain + stress controlled</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Predicted N<sub>f</sub></div>
+        <div class="kpi-value">1,127</div>
+        <div class="kpi-sub">cycles · S460N · out-of-phase</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">95% Safe Life</div>
+        <div class="kpi-value">620</div>
+        <div class="kpi-sub">one-sided lower bound</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Conformal Coverage</div>
+        <div class="kpi-value">89.5%</div>
+        <div class="kpi-sub">LOMO strain · target 90%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Alloys Tested</div>
+        <div class="kpi-value">34</div>
+        <div class="kpi-sub">leave-one-material-out</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Models Deployed</div>
+        <div class="kpi-value">4</div>
+        <div class="kpi-sub">PG · PI-MLP · Blend · Baseline</div>
+      </div>
+    </div>
+
+    <!-- Full-width feature section — borderless chart -->
+    <div class="feature-section">
+      <div class="chart-wrap">
+        <div class="axis-x"></div>
+        <div class="axis-y"></div>
+        <div class="curve c1"></div>
+        <div class="curve c2"></div>
+        <div class="curve c3"></div>
+        <div class="curve c4"></div>
+        <div class="curve c5"></div>
+        <div class="curve-label">ε-N / S-N envelope — multi-model life-load curve</div>
+      </div>
+    </div>
+
+    <!-- Bottom 2x2 panel grid -->
+    <div class="panel-grid">
+
+      <!-- Panel 1 — Flat progress bars -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="title">Test Stage Progress</div>
+          <div class="panel-util">
+            <div class="icon">−</div>
+            <div class="icon">⚙</div>
+            <div class="icon">×</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="section-kicker">Completion by stage</div>
+          <div class="progress-list">
+            <div class="progress-item">
+              <div class="row"><span>Data Cleaning</span><span>100%</span></div>
+              <div class="bar"><div class="fill t1" style="--pct:100%"></div></div>
+            </div>
+            <div class="progress-item">
+              <div class="row"><span>Benchmark Training</span><span>92%</span></div>
+              <div class="bar"><div class="fill t2" style="--pct:92%"></div></div>
+            </div>
+            <div class="progress-item">
+              <div class="row"><span>LOMO Validation</span><span>78%</span></div>
+              <div class="bar"><div class="fill t3" style="--pct:78%"></div></div>
+            </div>
+            <div class="progress-item">
+              <div class="row"><span>Conformal Audit</span><span>64%</span></div>
+              <div class="bar"><div class="fill t4" style="--pct:64%"></div></div>
+            </div>
+            <div class="progress-item">
+              <div class="row"><span>PI-MLP Stage</span><span>41%</span></div>
+              <div class="bar"><div class="fill t1" style="--pct:41%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2 — Donut chart + legend -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="title">Result Distribution</div>
+          <div class="panel-util">
+            <div class="icon">−</div>
+            <div class="icon">⚙</div>
+            <div class="icon">×</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="section-kicker">Test outcome mix</div>
+          <div class="donut-wrap">
+            <div class="donut">
+              <div class="donut-ring d1"></div>
+              <div class="donut-ring d2"></div>
+              <div class="donut-ring d3"></div>
+              <div class="donut-ring d4"></div>
+              <div class="donut-center">34<br><span class="unit">alloys</span></div>
+            </div>
+            <ul class="donut-legend">
+              <li><span class="dot t1"></span><span>Passed within 2×</span></li>
+              <li><span class="dot t2"></span><span>Marginal (2–3×)</span></li>
+              <li><span class="dot t3"></span><span>Outside band</span></li>
+              <li><span class="dot t4"></span><span>Skipped / N/A</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 3 — Calendar grid -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="title">Testing Schedule</div>
+          <div class="panel-util">
+            <div class="icon">−</div>
+            <div class="icon">⚙</div>
+            <div class="icon">×</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="section-kicker">December 2026</div>
+          <div class="calendar">
+            <div class="cal-header">
+              <span>Dec 2026</span>
+              <span>›</span>
+            </div>
+            <div class="cal-weekdays">
+              <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+            </div>
+            <div class="cal-days">
+              <!-- padding before 1st -->
+              <div class="cal-day muted">1</div><div class="cal-day muted">2</div><div class="cal-day muted">3</div><div class="cal-day muted">4</div><div class="cal-day muted">5</div>
+              <div class="cal-day active">6</div><div class="cal-day active">7</div>
+              <div class="cal-day">8</div><div class="cal-day">9</div><div class="cal-day active">10</div><div class="cal-day">11</div><div class="cal-day">12</div><div class="cal-day active">13</div><div class="cal-day active">14</div>
+              <div class="cal-day">15</div><div class="cal-day active">16</div><div class="cal-day active">17</div><div class="cal-day">18</div><div class="cal-day">19</div><div class="cal-day active">20</div><div class="cal-day active">21</div>
+              <div class="cal-day">22</div><div class="cal-day active">23</div><div class="cal-day active">24</div><div class="cal-day">25</div><div class="cal-day">26</div><div class="cal-day active">27</div><div class="cal-day active">28</div>
+              <div class="cal-day">29</div><div class="cal-day active">30</div><div class="cal-day active">31</div>
+            </div>
+            <div class="cal-note">Terracotta squares mark active test days.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 4 — World map -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="title">Alloy Test Locations</div>
+          <div class="panel-util">
+            <div class="icon">−</div>
+            <div class="icon">⚙</div>
+            <div class="icon">×</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="section-kicker">Geographic spread of dataset origins</div>
+          <div class="map-wrap">
+            <!-- simplified continental shapes -->
+            <div class="map-land" style="top:28%;left:6%;width:22%;height:14%;"></div>
+            <div class="map-land" style="top:18%;left:34%;width:12%;height:10%;"></div>
+            <div class="map-land" style="top:26%;left:44%;width:10%;height:12%;"></div>
+            <div class="map-land" style="top:34%;left:52%;width:18%;height:14%;"></div>
+            <div class="map-land" style="top:42%;left:10%;width:30%;height:16%;"></div>
+            <div class="map-land" style="top:52%;left:4%;width:14%;height:10%;"></div>
+            <div class="map-land" style="top:46%;left:56%;width:16%;height:12%;"></div>
+            <div class="map-land" style="top:60%;left:50%;width:12%;height:10%;"></div>
+            <div class="map-land" style="top:70%;left:8%;width:20%;height:10%;"></div>
+
+            <!-- colored data bubbles -->
+            <div class="map-bubble b-t1" style="top:20%;left:18%;width:14px;height:14px;"><div class="pulse"></div></div>
+            <div class="map-bubble b-t2" style="top:32%;left:42%;width:12px;height:12px;"><div class="pulse"></div></div>
+            <div class="map-bubble b-t3" style="top:48%;left:22%;width:16px;height:16px;"><div class="pulse"></div></div>
+            <div class="map-bubble b-t4" style="top:62%;left:60%;width:13px;height:13px;"><div class="pulse"></div></div>
+            <div class="map-bubble b-t1" style="top:36%;left:70%;width:11px;height:11px;"><div class="pulse"></div></div>
+            <div class="map-bubble b-t2" style="top:55%;left:12%;width:15px;height:15px;"><div class="pulse"></div></div>
+            <div class="map-bubble b-t3" style="top:72%;left:40%;width:12px;height:12px;"><div class="pulse"></div></div>
+            <div class="map-bubble b-t4" style="top:42%;left:85%;width:14px;height:14px;"><div class="pulse"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+</body>
+</html>
