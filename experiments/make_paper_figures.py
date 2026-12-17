@@ -124,7 +124,7 @@ def protocol_table():
 
 
 def fig_protocols(T):
-    fig, ax = plt.subplots(figsize=(COL2, 1.9))
+    fig, ax = plt.subplots(figsize=(COL2, 1.6))
     prot = [("random", "Random 5-fold (interpolation)", "////"), ("official", "Official hold-out (unseen alloy + phase)", ""),
             ("lomo", "Leave-one-material-out (34 unseen alloys)", "....")]
     x = np.arange(len(ORDER)); w = 0.27
@@ -135,7 +135,7 @@ def fig_protocols(T):
         for b_, val in zip(bars, v):
             ax.text(b_.get_x() + b_.get_width() / 2, val + 1, f"{val:.0f}", ha="center", va="bottom", fontsize=5.5)
     ax.set_xticks(x); ax.set_xticklabels([NICE[m].replace(" (", "\n(").replace(" + ", "\n+ ") for m in ORDER], linespacing=0.95)
-    ax.set_ylabel("predictions within 2× (%)"); ax.set_ylim(0, 105)
+    ax.set_ylabel("predictions within 2× (%)"); ax.set_ylim(0, 118); ax.set_yticks(range(0, 101, 20))
     from matplotlib.patches import Patch
     ax.legend(handles=[Patch(facecolor="white", edgecolor="k", hatch=h, label=l) for _, l, h in prot], ncol=3,
               loc="upper left", fontsize=6.5, handlelength=1.6)
@@ -147,7 +147,7 @@ def fig_protocols(T):
 # ================================================================== Fig. 5: few-shot calibration on an unseen alloy
 def fig_fewshot():
     fs = pd.read_csv(f"{RESULTS}/protocol_fewshot_lomo.csv")
-    fig, axs = plt.subplots(1, 2, figsize=(COL1, 2.55), sharey=False)
+    fig, axs = plt.subplots(1, 2, figsize=(COL1, 2.3), sharey=False)
     lines = [("Mono_Blend", "retrain", "-", "P", "Mono-Blend, retrain (ours)"),
              ("XGB_Monotonic", "retrain", "-", "o", "Mono-XGB, retrain (ours)"),
              ("PI_MLP", "retrain", "-", "^", "PI-MLP, fine-tune (ours)"),
@@ -170,7 +170,7 @@ def fig_fewshot():
     axs[0].set_ylabel("within 2× on its other tests (%)")
     h, l = axs[0].get_legend_handles_labels()
     fig.legend(h, l, loc="lower center", ncol=2, bbox_to_anchor=(0.5, 0.0), fontsize=6, columnspacing=0.8, frameon=False)
-    fig.tight_layout(pad=0.3, w_pad=0.8, rect=(0, 0.27, 1, 1))
+    fig.tight_layout(pad=0.3, w_pad=0.8, rect=(0, 0.29, 1, 1))
     save(fig, "fig5_fewshot")
 
 
@@ -179,7 +179,7 @@ def fig_coverage():
     a = pd.read_csv(f"{RESULTS}/conformal_lomo_per_alloy_strain_LOMO_CQR.csv")
     nv = pd.read_csv(f"{RESULTS}/conformal_lomo_per_alloy_strain_Naive_Split_Conformal.csv").set_index("material_name")
     a = a.sort_values("Empirical_Coverage (%)", ascending=False).reset_index(drop=True)
-    fig, ax = plt.subplots(figsize=(COL2, 1.75))
+    fig, ax = plt.subplots(figsize=(COL2, 1.5))
     x = np.arange(len(a))
     ax.vlines(x, nv.loc[a.material_name, "Empirical_Coverage (%)"], a["Empirical_Coverage (%)"], color=OK["grey"], lw=0.5)
     ax.plot(x, nv.loc[a.material_name, "Empirical_Coverage (%)"], "x", ms=3.5, color=OK["red"], mew=0.8,
@@ -241,7 +241,15 @@ def fig_shap():
     fig, ax = plt.subplots(figsize=(COL1, 1.9))
     cols = [gc[group.get(f, "amplitude")] for f in imp.index]
     ax.barh(range(len(imp)), imp.values, color=cols, edgecolor="k", lw=0.3)
-    ax.set_yticks(range(len(imp))); ax.set_yticklabels([f.replace("_", r"\_") if False else f for f in imp.index], fontsize=6.5)
+    label = {"fs_like": r"Fatemi-Socie term $FS$", "eq_amp_vm": "von Mises amplitude", "YS_TS": r"strength ratio $\sigma_y/\sigma_u$",
+             "eq_amp_norm": r"amplitude / yield, $E a_{eq}/\sigma_y$", "eq_amp_norm_ts": r"amplitude / UTS, $E a_{eq}/\sigma_u$",
+             "path_len": "path length", "path_len_ratio": "path-length ratio", "phase_deg": "phase angle",
+             "cp_normal_max": r"max. normal strain $\varepsilon^{*}_{n,\max}$", "cp_shear_amp": r"critical-plane shear $\gamma_a^{*}$",
+             "cp_normal_amp": "critical-plane normal amplitude", "cp_shear_norm": "normalised critical-plane shear",
+             "eq_amp_chord": r"equivalent amplitude $a_{eq}$", "nonprop": r"non-proportionality $\lambda$",
+             "E": r"elastic modulus $E$", "TS": r"tensile strength $\sigma_u$", "YS": r"yield strength $\sigma_y$",
+             "nu": r"Poisson's ratio $\nu$"}
+    ax.set_yticks(range(len(imp))); ax.set_yticklabels([label.get(f, f.replace("_", " ")) for f in imp.index], fontsize=6.5)
     ax.set_xlabel(r"mean $|$SHAP$|$ (decades of $N_f$)")
     from matplotlib.patches import Patch
     ax.legend(handles=[Patch(color=c, label=g) for g, c in gc.items()], fontsize=5.8, loc="lower right")
