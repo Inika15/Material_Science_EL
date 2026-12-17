@@ -11,4 +11,6 @@ torch          # CPU is enough: lightweight 1D-CNN / BiLSTM baselines
 lightgbm       # optional secondary GBDT check
 streamlit
 plotly
+fastapi
+uvicorn
 pytest         # acceptance tests in tests/

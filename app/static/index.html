@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multiaxial Fatigue Life Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">MFL</div>
+        <div>
+          <h1>Multiaxial Fatigue Life Workbench</h1>
+          <p class="subtitle">Physics-Guided Machine Learning &amp; Conformal Uncertainty Quantification (Materials Cloud Dataset)</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="latencyBadge" class="badge badge-neutral">Ready</span>
+        <button id="btnExportPred" class="btn btn-secondary" type="button">Export Prediction CSV</button>
+        <button id="btnExportPath" class="btn btn-secondary" type="button">Export 241&times;2 Path CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Left Control Panel -->
+    <aside class="sidebar">
+      <section class="panel-section">
+        <h2 class="panel-title">1. Control Mode &amp; Material</h2>
+        <div class="segmented" role="group" aria-label="Control Mode">
+          <button id="modeStrain" class="seg-btn active" type="button" data-mode="strain">Strain LCF (Primary)</button>
+          <button id="modeStress" class="seg-btn" type="button" data-mode="stress">Stress HCF</button>
+        </div>
+        <p id="modeHelp" class="help-text">Low-cycle fatigue (34 alloys, 913 tests). Strain is dimensionless.</p>
+
+        <label class="field-label" for="alloySelect">Alloy Preset</label>
+        <select id="alloySelect" class="input"></select>
+        <div id="alloyStatus" class="status-pill status-heldout">Held-out unseen alloy</div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="propE">E (GPa)</label>
+            <input id="propE" class="input mono" type="number" step="1" min="10" max="500" />
+          </div>
+          <div>
+            <label class="field-label" for="propTS">TS (MPa)</label>
+            <input id="propTS" class="input mono" type="number" step="5" min="50" max="3000" />
+          </div>
+          <div>
+            <label class="field-label" for="propYS">YS (MPa)</label>
+            <input id="propYS" class="input mono" type="number" step="5" min="30" max="3000" />
+          </div>
+          <div>
+            <label class="field-label" for="propNu">Poisson &nu;</label>
+            <input id="propNu" class="input mono" type="number" step="0.01" min="0.2" max="0.45" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="panel-title">2. Cyclic Loading Path</h2>
+        <label class="field-label" for="templateSelect">Path Shape Template</label>
+        <select id="templateSelect" class="input"></select>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="axialAmp">Axial Amp (<span class="unit-label">strain</span>)</label>
+            <input id="axialAmp" class="input mono" type="number" step="0.0005" min="0" />
+          </div>
+          <div>
+            <label class="field-label" for="shearAmp">Shear Amp (<span class="unit-label">strain</span>)</label>
+            <input id="shearAmp" class="input mono" type="number" step="0.0005" min="0" />
+          </div>
+        </div>
+
+        <label class="field-label" for="phaseRange">
+          Phase Shift Angle: <strong id="phaseVal" class="mono">90&deg;</strong>
+        </label>
+        <input id="phaseRange" class="range" type="range" min="0" max="180" step="1" value="90" />
+        <p class="help-text">Used by Out-of-Phase Ellipse (90&deg; = circular non-proportional path).</p>
+
+        <div class="csv-upload">
+          <label class="field-label" for="csvFile">Optional: Upload Custom 241&times;2 CSV</label>
+          <input id="csvFile" class="file-input" type="file" accept=".csv" />
+          <div id="csvStatus" class="csv-status hidden">
+            <span id="csvName"></span>
+            <button id="btnClearCsv" class="link-btn" type="button">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="panel-title">3. Prediction Model</h2>
+        <label class="field-label" for="modelSelect">Point Estimator</label>
+        <select id="modelSelect" class="input"></select>
+        <p class="help-text">
+          Safety intervals (90% CI &amp; 95% lower bound) are always computed using
+          <strong>LOMO-Calibrated Conformalized Quantile Regression (LOMO-CQR)</strong>.
+        </p>
+        <button id="btnPredict" class="btn btn-primary btn-full" type="button">Run Fatigue Analysis</button>
+      </section>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" role="tab" data-tab="tab-predictor">1. Life &amp; Safe-Life Predictor</button>
+        <button class="tab" role="tab" data-tab="tab-envelope">2. &epsilon;-N / S-N Safety Envelope</button>
+        <button class="tab" role="tab" data-tab="tab-benchmarks">3. Benchmarks &amp; 34-Alloy LOMO</button>
+        <button class="tab" role="tab" data-tab="tab-audit">4. Dataset Integrity Audit (45 Fixes)</button>
+        <button class="tab" role="tab" data-tab="tab-guide">5. Methodology &amp; References</button>
+      </nav>
+
+      <div id="errorBanner" class="alert alert-error hidden"></div>
+      <div id="oodBanner" class="alert alert-warn hidden"></div>
+
+      <!-- TAB 1: PREDICTOR -->
+      <section id="tab-predictor" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-primary">
+            <div class="kpi-label">Predicted Fatigue Life (N<sub>f</sub>)</div>
+            <div id="kpiNf" class="kpi-value mono">&mdash;</div>
+            <div id="kpiLogNf" class="kpi-sub mono">log<sub>10</sub> N<sub>f</sub> = &mdash;</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">90% Conformal Interval</div>
+            <div id="kpiInterval" class="kpi-value-sm mono">&mdash;</div>
+            <div id="kpiRatio" class="kpi-sub">Width: &mdash;</div>
+          </div>
+          <div class="kpi-card kpi-safe">
+            <div class="kpi-label">95% Safe Design Life (Lower Bound)</div>
+            <div id="kpiSafe" class="kpi-value mono">&mdash;</div>
+            <div class="kpi-sub">Conservative 1-sided LOMO-CQR limit</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Classical Physics Anchor</div>
+            <div id="kpiPhysics" class="kpi-value-sm mono">&mdash;</div>
+            <div id="kpiAnchorName" class="kpi-sub">Basquin / Coffin-Manson baseline</div>
+          </div>
+        </div>
+
+        <div id="plainInterpretation" class="info-box"></div>
+
+        <div class="chart-grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h3>Cyclic Loading Trajectory (1 Cycle, 241 Points)</h3>
+              <span class="card-meta">Color indicates progression through cycle</span>
+            </div>
+            <div id="plotPath" class="plot-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Critical-Plane Polar Rose (0&deg;&ndash;180&deg;)</h3>
+              <span id="thetaStarMeta" class="card-meta">Predicted failure plane &theta;*</span>
+            </div>
+            <div id="plotPolar" class="plot-box"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Mechanistic Feature Attribution (SHAP Residual Explanation)</h3>
+            <span class="card-meta">How each physics feature shifts log<sub>10</sub> N<sub>f</sub> relative to the baseline</span>
+          </div>
+          <div id="plotShap" class="plot-box-tall"></div>
+        </div>
+
+        <div class="card">
+          <details>
+            <summary class="details-summary">View All Engineered Continuum-Mechanics Features (with Units &amp; Physical Meaning)</summary>
+            <div class="table-wrap">
+              <table id="featuresTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Feature</th>
+                    <th>Value</th>
+                    <th>SHAP (&Delta; log<sub>10</sub> N<sub>f</sub>)</th>
+                    <th>Physical Meaning</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- TAB 2: ENVELOPE -->
+      <section id="tab-envelope" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>&epsilon;-N / S-N Curve &amp; 90% Conformal Safety Envelope</h3>
+            <span id="envLatency" class="card-meta">30-point amplitude sweep at fixed shear/axial ratio &amp; phase</span>
+          </div>
+          <div class="sweep-controls">
+            <div>
+              <label class="field-label" for="envLo">Amplitude From (<span class="unit-label">strain</span>)</label>
+              <input id="envLo" class="input mono" type="number" step="0.0005" />
+            </div>
+            <div>
+              <label class="field-label" for="envHi">Amplitude To (<span class="unit-label">strain</span>)</label>
+              <input id="envHi" class="input mono" type="number" step="0.001" />
+            </div>
+            <div>
+              <label class="field-label" for="envRatio">Shear / Axial Ratio</label>
+              <input id="envRatio" class="input mono" type="number" step="0.1" min="0" />
+            </div>
+            <div class="sweep-btns">
+              <button id="btnEnvelope" class="btn btn-primary" type="button">Generate Envelope</button>
+              <button id="btnExportEnv" class="btn btn-secondary" type="button">Download CSV</button>
+            </div>
+          </div>
+          <div id="plotEnvelope" class="plot-box-lg"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BENCHMARKS & LOMO -->
+      <section id="tab-benchmarks" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>Official Zero-Leakage Double Hold-Out Benchmark</h3>
+            <span id="benchModeNote" class="card-meta">Unseen alloy (S460N) + unseen intermediate angles (22.5&deg;&ndash;60&deg;)</span>
+          </div>
+          <div class="table-wrap">
+            <table id="benchTable" class="data-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>All Test RMSE</th>
+                  <th>All Test R&sup2;</th>
+                  <th>All Test Factor-of-2 (%)</th>
+                  <th>Unseen Alloy Factor-of-2 (%)</th>
+                  <th>Unseen Angles Factor-of-2 (%)</th>
+                  <th>Over-Prediction &gt;2&times; (%)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="chart-grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h3>Measured vs. Predicted Parity (Official Test Set)</h3>
+              <select id="parityModelSelect" class="input input-sm"></select>
+            </div>
+            <div id="plotParityOfficial" class="plot-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Leave-One-Material-Out (LOMO) Cross-Alloy Parity</h3>
+              <select id="lomoModelSelect" class="input input-sm"></select>
+            </div>
+            <div id="plotParityLomo" class="plot-box"></div>
+          </div>
+        </div>
+
+        <div class="chart-grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h3>Monotonicity Sanity Check (100 Load Sweeps)</h3>
+              <span class="card-meta">Higher load must never predict longer life</span>
+            </div>
+            <div class="table-wrap">
+              <table id="monoTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Sweep Type</th>
+                    <th>Violations / 100</th>
+                    <th>Violation Rate (%)</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Conformal Coverage Audit (Target = 90%)</h3>
+              <span class="card-meta">Naive conformal undercovers unseen metals; LOMO-CQR restores validity</span>
+            </div>
+            <div class="table-wrap">
+              <table id="conformalTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Scope</th>
+                    <th>Method</th>
+                    <th>Coverage (%)</th>
+                    <th>Width (decades)</th>
+                    <th>Lower Safe (%)</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Physics Feature-Group Ablation Study</h3>
+            <span class="card-meta">Removing any mechanics pillar degrades unseen-alloy accuracy</span>
+          </div>
+          <div class="table-wrap">
+            <table id="ablationTable" class="data-table">
+              <thead>
+                <tr>
+                  <th>Feature Set Variant</th>
+                  <th>Features</th>
+                  <th>All Test RMSE</th>
+                  <th>All Test Factor-of-2 (%)</th>
+                  <th>Unseen Alloy Factor-of-2 (%)</th>
+                  <th>Unseen Angle Factor-of-2 (%)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DATASET INTEGRITY AUDIT -->
+      <section id="tab-audit" class="tab-panel">
+        <div id="auditKpis" class="kpi-grid"></div>
+
+        <div class="chart-grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h3>Impact of Cleaning on Model Accuracy (Affected Alloys LOMO)</h3>
+              <span class="card-meta">Before vs. after fixing published Materials Cloud bugs</span>
+            </div>
+            <div class="table-wrap">
+              <table id="auditAblationTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mode</th>
+                    <th>Affected Alloys &amp; Slice</th>
+                    <th>n</th>
+                    <th>RMSE (Clean &rarr; Dirty)</th>
+                    <th>&Delta;RMSE Degradation</th>
+                    <th>Factor-of-2 Clean (%)</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Measured Amplitude Inflation by Bug Category</h3>
+              <span class="card-meta">Ratio of dirty vs. true physical amplitude</span>
+            </div>
+            <div class="table-wrap">
+              <table id="auditMagTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mode</th>
+                    <th>Fix Type</th>
+                    <th>Files</th>
+                    <th>Mean Dirty / Clean Ratio</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Traceable Data Cleaning Log (<code>processed/data_cleaning_log.csv</code>)</h3>
+            <select id="fixFilter" class="input input-sm">
+              <option value="ALL">All Fix Types (45 files)</option>
+            </select>
+          </div>
+          <div class="table-wrap table-scroll">
+            <table id="auditLogTable" class="data-table">
+              <thead>
+                <tr>
+                  <th>Mode</th>
+                  <th>Specimen / File</th>
+                  <th>Correction Applied</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: METHODOLOGY & REFERENCES -->
+      <section id="tab-guide" class="tab-panel">
+        <div class="guide-grid">
+          <div class="card">
+            <h3>Why Physics-Informed ML Beats Black-Box AI Here</h3>
+            <p>
+              Real-world components fail under <strong>multiaxial, out-of-phase cyclic loading</strong> (simultaneous tension and torsion).
+              When principal stress axes rotate, multiple crystal slip systems activate sequentially, causing dislocation tangling and
+              additional cyclic hardening.
+            </p>
+            <p>
+              With ~913 strain-controlled tests across 34 alloys, end-to-end deep neural networks (1D-CNN, BiLSTM) overfit raw
+              241-point time series. By computing <strong>25 continuum-mechanics features</strong> first (critical-plane search over
+              0&deg;&ndash;180&deg;, non-proportionality index, longest-chord equivalent amplitude, and yield-strength normalization),
+              monotonic tree ensembles achieve <strong>89.5% Factor-of-2 accuracy</strong> on completely unseen steel and phase angles.
+            </p>
+          </div>
+
+          <div class="card">
+            <h3>Key Differentiators Over Existing Tools</h3>
+            <ul class="clean-list">
+              <li><strong>Forensic Benchmark Audit:</strong> Discovered and corrected 45 corrupted records in the published <em>Scientific Data</em> (2024) dataset, including 36 triangle-wave files inflated by &pi;/2.</li>
+              <li><strong>Zero-Leakage Double Hold-Out + 34-Alloy LOMO:</strong> Unlike random k-fold splits that leak alloy identity, all tests of <code>S460N</code> steel and 22.5&deg;&ndash;60&deg; angles are held out.</li>
+              <li><strong>Strict Monotonicity Guarantee:</strong> Enforces &part;N<sub>f</sub> / &part;load &le; 0 (0% physical violations vs. 34&ndash;96% in unconstrained trees).</li>
+              <li><strong>LOMO Conformalized Quantile Regression:</strong> Restores ~90% safety-interval coverage on unseen alloys where naive conformal prediction drops to 68.3%.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Verified Academic References</h3>
+          <ol class="ref-list">
+            <li><strong>Chen, S., Bai, Y., Zhou, X., &amp; Yang, A. (2024).</strong> A deep learning dataset for metal multiaxial fatigue life prediction. <em>Scientific Data</em>, DOI: 10.1038/s41597-024-03862-4.</li>
+            <li><strong>Fatemi, A., &amp; Socie, D. F. (1988).</strong> A critical plane approach to multiaxial fatigue damage including out-of-phase loading. <em>Fatigue &amp; Fracture of Engineering Materials &amp; Structures</em>, 11(3), 149&ndash;165.</li>
+            <li><strong>Itoh, T., Sakane, M., Ohnami, M., &amp; Socie, D. F. (1995).</strong> Nonproportional Low Cycle Fatigue Criterion for Type 304 Stainless Steel. <em>J. Eng. Mater. Technol. (ASME)</em>, 117, 285&ndash;292.</li>
+            <li><strong>Papadopoulos, I. V. (1998).</strong> Critical plane approaches in high-cycle fatigue: amplitude and mean value of shear stress. <em>FFEMS</em>, 21(3), 269&ndash;285.</li>
+            <li><strong>Zhou, T., Sun, X., &amp; Chen, X. (2023).</strong> A physics-guided modelling method of ANN for multiaxial fatigue life prediction under irregular loading. <em>Phil. Trans. R. Soc. A</em>, DOI: 10.1098/rsta.2022.0392.</li>
+            <li><strong>Romano, Y., Patterson, E., &amp; Cand&egrave;s, E. J. (2019).</strong> Conformalized Quantile Regression. <em>NeurIPS</em> 32.</li>
+            <li><strong>Barber, R. F., Cand&egrave;s, E. J., Ramdas, A., &amp; Tibshirani, R. J. (2023).</strong> Conformal prediction beyond exchangeability. <em>Annals of Statistics</em>, 51(2), 816&ndash;845.</li>
+            <li><strong>Lundberg, S. M., &amp; Lee, S.-I. (2017).</strong> A Unified Approach to Interpreting Model Predictions (SHAP). <em>NeurIPS</em> 30.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
