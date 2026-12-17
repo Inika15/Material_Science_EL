@@ -73,3 +73,32 @@ def test_gate6_app_smoke_and_latency():
     with open(os.path.join(R, "gate6_latency.json"), "w") as fh:
         json.dump({"predict_ms_median": float(np.median(t)), "predict_ms_p95": t[18], "sn_sweep_30pts_s": sweep}, fh, indent=2)
     assert np.median(t) < 200 and sweep < 1.0, (np.median(t), sweep)
+
+
+@pytest.mark.parametrize("mode", ["strain", "stress"])
+def test_pimlp_monotone_by_construction(mode):
+    """Even a briefly trained PI-MLP must never predict a longer life when every load amplitude is scaled up together,
+    nor when any single load-severity feature is increased: the guarantee comes from the architecture, not the data."""
+    from models_pinn import PIMLP
+    from models_tabular import LOAD_SEVERITY
+    d = load_split(mode)
+    m = PIMLP(d.features, mode, "pi", n_seeds=1, max_epochs=40, net_exclude=("E", "TS", "YS", "nu")).fit(
+        d.X_train, d.y_train, d.meta_train["material"].to_numpy())
+    base = pd.concat([d.X_train, d.X_test]).sample(60, random_state=0).reset_index(drop=True)
+    for cols in [[c for c in d.features if c in LOAD_SEVERITY]] + [[c] for c in d.features if c in LOAD_SEVERITY]:
+        prev = None
+        for s in np.geomspace(0.5, 2.0, 8):
+            X = base.copy(); X[cols] = X[cols] * s
+            p = m.predict(X)
+            if prev is not None:
+                assert (p <= prev + 1e-6).all(), (cols, s)
+            prev = p
+
+
+@needs("monotonicity_test.csv")
+def test_pimlp_and_blend_monotone_in_results():
+    m = pd.read_csv(os.path.join(R, "monotonicity_test.csv"))
+    c = m[m.model.isin(["PI_MLP", "Mono_Blend"])]
+    if c.empty:
+        pytest.skip("run_pimlp stage not run yet")
+    assert len(c) == 4 * c["mode"].nunique() and (c["violation_rate (%)"] == 0).all(), c

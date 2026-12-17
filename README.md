@@ -150,7 +150,7 @@ Final: 913 strain-controlled + 252 stress-controlled = 1,165 tests.
 
 Reproduce everything: `python experiments/run_all.py` (about 45 to 60 min on one CPU core; `FAST=1` for a smoke test).
 Tests: `pytest -q tests/` (6 acceptance gates in `test_acceptance.py`, 7 test cases, plus fast unit tests in `test_unit.py`). App: `streamlit run app/streamlit_app.py`.
-The app needs `models/`, and some tests need `results/`; both are created by the run above. Until then those tests are skipped and the app shows a message. `python experiments/run_all.py --stages benchmark` is enough for the app and the gate 1, 2, 3 and 6 tests (add `FAST=1` for a quick, lower-quality version: set it as `$env:FAST=1` in PowerShell, `set FAST=1` in cmd, or `export FAST=1` in bash). Gates 4 and 5 need the `lomo` and `conformal` stages.
+The app needs `models/`, and some tests need `results/`; both are created by the run above. Until then those tests are skipped and the app shows a message. `python experiments/run_all.py --stages benchmark` is enough for the app and the gate 1, 2, 3 and 6 tests (add `FAST=1` for a quick, lower-quality version: set it as `$env:FAST=1` in PowerShell, `set FAST=1` in cmd, or `export FAST=1` in bash). Gates 4 and 5 need the `lomo` and `conformal` stages. The `pimlp` stage trains the PI-MLP/Mono-Blend models used by the app's model selector.
 All numbers below come from `results/*.csv`; nothing is hand-typed into the app.
 
 ## Headline results (read these first)
@@ -213,6 +213,27 @@ Measured, not assumed:
 * Tensile-vs-compressive mean effect: inconclusive in strain (17 vs 6 rows); consistent with textbook in stress (-0.079 vs +0.079 decades).
 * No meaningful difference in non-proportional sensitivity between alloy families.
 * Removing strength-normalised features hurts most (grouped-CV factor-of-2 62.5% to 56.6%).
+
+## Physics-regularised network (PI-MLP) and Mono-Blend (`experiments/run_pimlp.py`, stage `pimlp`)
+`src/models_pinn.py`: a small network on the engineered features (no PDE, so not a PINN in the strict sense).
+* **Monotone by construction**: y = g(free features) - m(load features), with non-negative weights on the load path, so a
+  heavier load can never predict a longer life (0% violations in both sweeps, strain and stress).
+* **Slope penalty** in the loss keeps d log Nf / d log(load scale) in a physical band (strain -15 to -1.2, stress -30 to -3),
+  checked at the data and at load-scaled copies (x0.6, x1.6).
+* **Mono-Blend** = 0.75 Mono-XGB + 0.25 PI-MLP (still monotone). All settings were fixed by material-grouped CV on the
+  official training set before any test result was computed.
+
+| Strain | Official within 2x | LOMO RMSE | LOMO within 2x | Few-shot k=5 (retrain) |
+|---|---|---|---|---|
+| Mono-XGB | 86.0% | 0.414 | 58.4% | 80.0% |
+| PI-MLP | 58.1% | 0.438 | 55.3% | 73.8% (fine-tune) |
+| Mono-Blend | 83.7% | 0.400 | 59.9% | **81.6%** |
+| MLP without physics (ablation) | 65.1% | 0.391 | 62.3% | - |
+
+Honest reading: the physics terms cost the network accuracy and the slope penalty adds nothing measurable beyond monotonicity;
+their value is the guarantee and smooth curves. The blend helps on unseen alloys and in few-shot use, and loses ~2 points on
+the interpolation-type splits. For stress the monotone network is unstable on two alloys (LOMO RMSE 1.0).
+The app's sidebar "Prediction model" switches between PG-Residual, PI-MLP and Mono-Blend.
 
 ## Limitations
 * LOMO hyper-parameters are fixed, not tuned on the held-out alloy. Official-split tuning used material-grouped CV on train only.

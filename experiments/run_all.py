@@ -11,7 +11,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-STAGES = {"benchmark": "run_benchmark", "cleaning": "ablation_cleaning", "lomo": "run_lomo",
+STAGES = {"benchmark": "run_benchmark", "cleaning": "ablation_cleaning", "lomo": "run_lomo", "protocols": "run_protocols", "pimlp": "run_pimlp",
           "conformal": "run_conformal", "explain": "run_explain"}
 
 if __name__ == "__main__":

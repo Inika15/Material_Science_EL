@@ -11,6 +11,7 @@ import pandas as pd
 
 LOG2 = float(np.log10(2.0))
 LOG3 = float(np.log10(3.0))
+LOG15 = float(np.log10(1.5))   # the tighter band most single-material papers report
 
 
 def point_metrics(y, p) -> dict:
@@ -25,6 +26,7 @@ def point_metrics(y, p) -> dict:
         "RMSE_log": float(np.sqrt(np.mean(e ** 2))),
         "MAE_log": float(np.mean(np.abs(e))),
         "R2": float(1 - (e ** 2).sum() / ss_tot) if n > 1 and ss_tot > 0 else np.nan,
+        "Factor_of_1.5 (%)": float(100 * np.mean(np.abs(e) <= LOG15)),
         "Factor_of_2 (%)": float(100 * np.mean(np.abs(e) <= LOG2)),
         "Factor_of_3 (%)": float(100 * np.mean(np.abs(e) <= LOG3)),
         # dangerous side: predicted life more than 2x the true life
