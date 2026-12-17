@@ -79,6 +79,7 @@ def test_gate6_app_smoke_and_latency():
 def test_pimlp_monotone_by_construction(mode):
     """Even a briefly trained PI-MLP must never predict a longer life when every load amplitude is scaled up together,
     nor when any single load-severity feature is increased: the guarantee comes from the architecture, not the data."""
+    pytest.importorskip("torch")
     from models_pinn import PIMLP
     from models_tabular import LOAD_SEVERITY
     d = load_split(mode)
