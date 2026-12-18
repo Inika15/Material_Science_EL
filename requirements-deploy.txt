@@ -1,0 +1,11 @@
+# requirements for the deployed Streamlit app (runtime only).
+# The ML training stack (torch/xgboost/shap/lightgbm) is NOT needed at runtime
+# because the app loads prebuilt joblib bundles and uses no torch import path.
+streamlit
+plotly
+numpy>=1.22
+pandas>=1.5
+scikit-learn>=1.1
+matplotlib
+scipy
+joblib

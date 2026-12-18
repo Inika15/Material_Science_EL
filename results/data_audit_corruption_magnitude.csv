@@ -1,0 +1,40 @@
+mode,load,material_name,fix,eq_amp_chord_dirty/clean,log10_error_in_eq_amp_norm
+strain,CuZn37-NPR3-0.0030-0.0050.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949459,0.19611987703015263
+strain,CuZn37-NPR3-0.0039-0.0069.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949088,0.1961198770301527
+strain,CuZn37-NPR3-0.0049-0.0083.csv,CuZn37,pi/2 triangle-amplitude fix,1.570796326794923,0.19611987703015263
+strain,CuZn37-NPR3-0.0050-0.0087.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949263,0.19611987703015263
+strain,CuZn37-NPR3-0.0057-0.0099.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267948986,0.19611987703015257
+strain,CuZn37-NPR3-0.0059-0.0104.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949188,0.19611987703015277
+strain,CuZn37-NPR3-0.0064-0.0121.csv,CuZn37,pi/2 triangle-amplitude fix,1.570796326794913,0.19611987703015263
+strain,CuZn37-NPR3-0.0071-0.0121.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949008,0.19611987703015252
+strain,CuZn37-NPR3-0.0081-0.0138.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949077,0.1961198770301527
+strain,CuZn37-NPR4-0.0021-0.0036.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949239,0.19611987703015252
+strain,CuZn37-NPR4-0.0027-0.0049.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949017,0.19611987703015277
+strain,CuZn37-NPR4-0.0028-0.0048.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949132,0.1961198770301527
+strain,CuZn37-NPR4-0.0031-0.0055.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949083,0.19611987703015263
+strain,CuZn37-NPR4-0.0034-0.0061.csv,CuZn37,pi/2 triangle-amplitude fix,1.57079632679493,0.1961198770301527
+strain,CuZn37-NPR4-0.0035-0.0061.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949245,0.19611987703015257
+strain,CuZn37-NPR4-0.0037-0.0067.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949292,0.1961198770301527
+strain,CuZn37-NPR4-0.0041-0.0073.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949168,0.19611987703015277
+strain,CuZn37-NPR4-0.0042-0.0073.csv,CuZn37,pi/2 triangle-amplitude fix,1.570796326794897,0.19611987703015263
+strain,CuZn37-NPR4-0.0049-0.0086.csv,CuZn37,pi/2 triangle-amplitude fix,1.5707963267949097,0.19611987703015263
+strain,GH4169-0-0.00424-0.00735.csv,GH4169,pi/2 triangle-amplitude fix,1.5707963267949088,0.1961198770301527
+strain,GH4169-0-0.00566-0.00980.csv,GH4169,pi/2 triangle-amplitude fix,1.5707963267949032,0.19611987703015257
+strain,GH4169-45-0.00537-0.00929.csv,GH4169,pi/2 triangle-amplitude fix,1.5707963267949194,0.1961198770301527
+strain,GH4169-45-0.00716-0.01239.csv,GH4169,pi/2 triangle-amplitude fix,1.570796326794899,0.19611987703015263
+strain,GH4169-90-0.006-0.01039.csv,GH4169,pi/2 triangle-amplitude fix,1.5707963267949199,0.19611987703015257
+strain,GH4169-90-0.008-0.01386.csv,GH4169,pi/2 triangle-amplitude fix,1.5707963267949019,0.19611987703015263
+strain,SNCM630-R01.csv,SNCM630,percent->absolute,100.00000000000088,2.0
+strain,SNCM630-R02.csv,SNCM630,percent->absolute,100.00000000000077,2.0
+strain,SNCM630-R03.csv,SNCM630,percent->absolute,100.00000000000124,2.0
+stress,5% chrome work roll steel-1-950.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948963,0.1961198770301527
+stress,5% chrome work roll steel-1-850.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948966,0.19611987703015263
+stress,5% chrome work roll steel-1-800.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948966,0.19611987703015263
+stress,5% chrome work roll steel-1-700.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948966,0.19611987703015263
+stress,5% chrome work roll steel-1-650.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948966,0.19611987703015263
+stress,5% chrome work roll steel-1-600.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948966,0.19611987703015263
+stress,5% chrome work roll steel-2-1000.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948966,0.19611987703015263
+stress,5% chrome work roll steel-2-900.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948963,0.19611987703015257
+stress,5% chrome work roll steel-2-800.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948963,0.19611987703015257
+stress,5% chrome work roll steel-2-700.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948968,0.19611987703015263
+stress,5% chrome work roll steel-2-650.csv,5%Cr work roll steel,pi/2 triangle-amplitude fix,1.5707963267948966,0.19611987703015263

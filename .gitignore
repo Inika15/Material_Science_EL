@@ -11,9 +11,20 @@ data/
 All data_Strain/
 All data_Stress/
 *.zip
-# training outputs
+# training outputs (keep only small runtime artifacts needed by the app)
 results/
 *.joblib
+!models/
+!models/strain_bundle.joblib
+!models/stress_bundle.joblib
+!results/
+!results/benchmark_summary.csv
+!results/predictions_official.csv
+!results/lomo_predictions_strain.csv
+!results/lomo_predictions_stress.csv
+!results/conformal_coverage_audit.csv
+!results/data_audit_corruption_magnitude.csv
+!results/cleaning_ablation_pooled.csv
 # local-only files
 docs/*.pdf
 .claude/

@@ -1,16 +1,14 @@
+# Runtime requirements (used by Streamlit Community Cloud deploy + local app run)
 numpy>=1.22
 pandas>=1.5
 scipy
 scikit-learn>=1.1
 matplotlib
-tabulate
+plotly
+joblib
 xgboost>=2.0
 shap
-joblib
-torch          # CPU is enough: lightweight 1D-CNN / BiLSTM baselines
-lightgbm       # optional secondary GBDT check
 streamlit
-plotly
-fastapi
-uvicorn
-pytest         # acceptance tests in tests/
+
+# Dev/training (not needed to run the deployed app):
+# torch, lightgbm, pytest, fastapi, uvicorn, tabulate  -> see requirements-full.txt
